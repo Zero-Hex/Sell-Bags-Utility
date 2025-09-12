@@ -8,9 +8,9 @@ local SellBags = {}
 -- == USER CONFIGURATION ==
 -- ===================================================================
 local DELAYS = {
-    select = 3, -- Ticks to wait after selecting an item.
-    sell   = 4, -- Ticks to wait after clicking the 'Sell' button.
-    accept = 4, -- Ticks to wait after accepting a quantity window.
+    select = 2, -- Ticks to wait after selecting an item.
+    sell   = 3, -- Ticks to wait after clicking the 'Sell' button.
+    accept = 3, -- Ticks to wait after accepting a quantity window.
 }
 -- ===================================================================
 
@@ -212,5 +212,6 @@ end
 function SellBags.Cleanup()
     mq.imgui.shutdown('SellBags')
 end
+
 
 return SellBags
