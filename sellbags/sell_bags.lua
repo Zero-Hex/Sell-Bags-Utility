@@ -8,9 +8,9 @@ local SellBags = {}
 -- == USER CONFIGURATION ==
 -- ===================================================================
 local DELAYS = {
-    select = 3, -- Ticks to wait after selecting an item.
-    sell   = 4, -- Ticks to wait after clicking the 'Sell' button.
-    accept = 4, -- Ticks to wait after accepting a quantity window.
+    select = 1, -- Ticks to wait after selecting an item.
+    sell   = 2, -- Ticks to wait after clicking the 'Sell' button.
+    accept = 2, -- Ticks to wait after accepting a quantity window.
 }
 -- ===================================================================
 
@@ -215,3 +215,4 @@ function SellBags.Cleanup()
 end
 
 return SellBags
+
