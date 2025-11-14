@@ -21,6 +21,7 @@ local State = {
     userClosed = false,
     merchantWasOpen = false,
     forcePosition = false,
+    leaveOne = false,
 }
 
 -- == HELPER FUNCTIONS ==
@@ -56,12 +57,19 @@ local function GetItemsInSelectedBags()
                             local isNoDrop = item.NoDrop()
                             if type(itemValue) == 'number' and not isNoDrop and itemValue > 0 then
                                 local stackSize = (item.Stack and item.Stack()) or 1
-                                table.insert(items, {
-                                    name = itemName,
-                                    stack = stackSize,
-                                    value = itemValue * stackSize
-                                })
-                                State.totalValue = State.totalValue + (itemValue * stackSize)
+                                -- If leaveOne is enabled, skip items with only 1, or reduce quantity for stacks
+                                if State.leaveOne and stackSize == 1 then
+                                    -- Skip this item entirely
+                                else
+                                    local quantityToSell = State.leaveOne and (stackSize - 1) or stackSize
+                                    table.insert(items, {
+                                        name = itemName,
+                                        stack = stackSize,
+                                        quantityToSell = quantityToSell,
+                                        value = itemValue * quantityToSell
+                                    })
+                                    State.totalValue = State.totalValue + (itemValue * quantityToSell)
+                                end
                             end
                         end
                     end
@@ -100,10 +108,16 @@ local function ManageSellState()
     elseif State.sellStep == 'check_quantity' then
         local qtyWnd = mq.TLO.Window and mq.TLO.Window('QuantityWnd')
         if qtyWnd and qtyWnd.Open and qtyWnd.Open() then
-            State.sellStep = 'click_accept'
+            State.sellStep = 'set_quantity'
         else
             State.sellStep = 'idle'
         end
+    elseif State.sellStep == 'set_quantity' then
+        -- If we need to sell a specific quantity (not the full stack), set it
+        if State.currentItem.quantityToSell and State.currentItem.quantityToSell < State.currentItem.stack then
+            mq.cmdf('/notify QuantityWnd QTYW_Slider newvalue %d', State.currentItem.quantityToSell)
+        end
+        State.sellStep = 'click_accept'
     elseif State.sellStep == 'click_accept' then
         mq.cmd('/notify QuantityWnd QTYW_Accept_Button leftmouseup')
         State.stepDelay = DELAYS.accept
@@ -127,6 +141,12 @@ local function RenderUI()
     if visible then
         ImGui.Text("Sells items not on your ignore list.")
         ImGui.Separator()
+        local leaveOneChanged = ImGui.Checkbox('Leave 1 of each item', State.leaveOne)
+        if leaveOneChanged ~= State.leaveOne then
+            State.leaveOne = leaveOneChanged
+            State.itemsToSell = GetItemsInSelectedBags()
+        end
+        ImGui.Separator()
         ImGui.Text('Select bags to sell items from:')
         local bags = GetInventoryBags()
         local selectionChanged = false
@@ -145,7 +165,11 @@ local function RenderUI()
         if next(State.itemsToSell) then
             ImGui.Text('Items to sell:')
             for _, item in ipairs(State.itemsToSell) do
-                ImGui.Text(string.format('%s (x%d)', item.name, item.stack))
+                if item.quantityToSell and item.quantityToSell < item.stack then
+                    ImGui.Text(string.format('%s (%d of %d)', item.name, item.quantityToSell, item.stack))
+                else
+                    ImGui.Text(string.format('%s (x%d)', item.name, item.stack))
+                end
             end
             ImGui.Separator()
             -- MODIFIED: Convert total copper value to platinum for display
