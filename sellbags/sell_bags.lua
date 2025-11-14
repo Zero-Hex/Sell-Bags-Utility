@@ -51,7 +51,7 @@ local function GetItemsInSelectedBags()
                     local item = bag.Item(i)
                     if item and item() and item.Value and item.NoDrop then
                         local itemName = item.Name()
-                        if not mq.TLO.Ini('sellbags_ignore.ini', sectionName, itemName)() then
+                        if mq.TLO.Ini('sellbags_ignore.ini', sectionName, itemName)() ~= 'active' then
                             local itemValue = item.Value()
                             local isNoDrop = item.NoDrop()
                             if type(itemValue) == 'number' and not isNoDrop and itemValue > 0 then
